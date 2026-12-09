@@ -10,7 +10,6 @@ const UCI_VARIANT = {
   '3check': '3check', racingkings: 'racingkings', horde: 'horde',
 };
 const GLYPH = { king: '♚', queen: '♛', rook: '♜', bishop: '♝', knight: '♞', pawn: '♟' };
-const ANALYSIS_DEPTH = 12;
 const MATE = 10000;
 
 // The line shown on the board: positions[i] -> moves[i] -> positions[i+1]; evals[i] belongs to positions[i].
@@ -56,7 +55,7 @@ function run(pos, depth, multipv, onInfo) {
         running = null;
         const u = l.split(' ')[1];
         resolve(u && u !== '(none)' ? u : null);
-      } else if (l.includes(' pv ')) {
+      } else if (l.includes(' pv ') && !l.includes('bound')) { // bound lines are partial aspiration results
         const info = parseInfo(l, turn);
         if (info) onInfo(info);
       }
@@ -79,7 +78,7 @@ async function stopSearch() {
 }
 
 // ---------- helpers ----------
-const fmt = (cp) => Math.abs(cp) >= MATE - 1000
+const fmt = (cp) => Math.abs(cp) === MATE ? '#' : Math.abs(cp) >= MATE - 1000
   ? (cp < 0 ? '-' : '') + 'M' + (MATE - Math.abs(cp)) / 2
   : (cp > 0 ? '+' : '') + (cp / 100).toFixed(2);
 
@@ -110,6 +109,8 @@ function pvSan(pos, pv, max = 10) {
   }
   return out.join(' ');
 }
+
+const bestSan = (pos, uci) => pvSan(pos, [uci], 1).replace(/^\d+\.+ /, '');
 
 function showError(id, e) { $(id).textContent = e ? (e.message ?? String(e)) : ''; }
 
@@ -212,12 +213,20 @@ function renderEval() {
   $('evalbar').classList.toggle('flip', flipped);
 }
 
-// Loss in centipawns for the mover of move i, or null when not analysed.
+// Winning chances in [-1, 1] (lichess formula), so +15 -> +12 in a won game is not flagged.
+const wc = (cp) => 2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1;
+
+// Mark for move i by the mover's drop in winning chances, or null when not analysed.
 function classify(i) {
   const a = evals[i], b = evals[i + 1];
   if (!a || !b) return null;
-  const loss = positions[i].turn === 'white' ? a.cp - b.cp : b.cp - a.cp;
-  return loss >= 300 ? '?? Capivarada' : loss >= 100 ? '? Erro' : loss >= 50 ? '?! Imprecisão' : '';
+  const p = positions[i];
+  // Forced moves and the engine's own choice are never mistakes; eval swings there are search noise.
+  let legal = 0;
+  for (const ds of p.allDests().values()) legal += [...ds].length;
+  if (legal <= 1 || (a.best && bestSan(p, a.best) === moves[i].san)) return '';
+  const loss = (wc(a.cp) - wc(b.cp)) * (positions[i].turn === 'white' ? 1 : -1);
+  return loss >= 0.3 ? '?? Capivarada' : loss >= 0.2 ? '? Erro' : loss >= 0.1 ? '?! Imprecisão' : '';
 }
 
 function renderMoves() {
@@ -225,7 +234,7 @@ function renderMoves() {
     const p = positions[i];
     const num = p.turn === 'white' ? `${p.fullmoves}. ` : i === 0 ? `${p.fullmoves}... ` : '';
     const mark = classify(i);
-    const bestMove = mark && evals[i].best && pvSan(p, [evals[i].best], 1).replace(/^\d+\.+ /, '');
+    const bestMove = mark && evals[i].best && bestSan(p, evals[i].best);
     const ev = evals[i + 1] ? fmt(evals[i + 1].cp) : '';
     return `<button class="mv${i + 1 === idx ? ' cur' : ''}" data-i="${i + 1}">${num}${m.san} <small>${ev}`
       + (mark ? ` <span class="q">${mark}</span>` : '')
@@ -377,7 +386,7 @@ $('btnAll').onclick = async () => {
       e = { cp: w ? (w === 'white' ? MATE : -MATE) : 0 };
     } else {
       let cp = 0;
-      const move = await run(pos, ANALYSIS_DEPTH, 1, (info) => { cp = info.cp; });
+      const move = await run(pos, +$('depth').value, 1, (info) => { cp = info.cp; });
       e = { cp, best: move };
     }
     if (abort || positions[i] !== pos) break; // stopped, or the line was edited meanwhile

@@ -27,8 +27,8 @@ section > .row{justify-content:center}
 .evalbar.flip{transform:rotate(180deg)}
 .evalfill{position:absolute;inset:auto 0 0;height:50%;background:#e9e6df;transition:height .3s}
 .boardwrap{position:relative;flex:1;container-type:inline-size;border-radius:10px;padding:3px;background:#1c1b19;border:1px solid var(--line);box-shadow:0 30px 80px #000c,0 0 0 1px #0006}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;user-select:none;border-radius:7px;overflow:hidden}
-.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;user-select:none;border-radius:7px;overflow:hidden}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden}
 .sq.light{background-color:var(--light)}.sq.dark{background-color:var(--dark)}
 .sq.last{background-image:linear-gradient(#c9b98f33,#c9b98f33)}
 .sq.sel{background-image:linear-gradient(#c9b98f55,#c9b98f55)}

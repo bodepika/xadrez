@@ -1,6 +1,6 @@
 import {
   parseFen, makeFen, setupPosition, defaultPosition, parseSan, makeSanAndPlay, parseUci, normalizeMove,
-  parsePgn, startingPosition, parseVariant, makeVariant, parseSquare, kingCastlesTo,
+  parsePgn, startingPosition, parseVariant, makeVariant, parseSquare, makeSquare, kingCastlesTo,
 } from './vendor/chessops.js';
 
 const $ = (id) => document.getElementById(id);
@@ -46,7 +46,7 @@ function parseInfo(line, turn) {
 }
 
 // Resolves with the engine's best move (UCI) or null.
-function run(pos, depth, multipv, onInfo) {
+function run(pos, depth, multipv, onInfo, searchmoves = '') {
   const turn = pos.turn;
   return (running = new Promise((resolve) => {
     engine.onmessage = (e) => {
@@ -63,8 +63,9 @@ function run(pos, depth, multipv, onInfo) {
     for (const c of [
       `setoption name UCI_Variant value ${UCI_VARIANT[variant]}`,
       `setoption name MultiPV value ${multipv}`,
+      'ucinewgame', // clear the hash so repeated searches of a position agree
       `position fen ${makeFen(pos.toSetup())}`,
-      `go depth ${depth}`,
+      `go depth ${depth}${searchmoves && ' searchmoves ' + searchmoves}`,
     ]) engine.postMessage(c);
   }));
 }
@@ -220,12 +221,9 @@ const wc = (cp) => 2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000
 function classify(i) {
   const a = evals[i], b = evals[i + 1];
   if (!a || !b) return null;
-  const p = positions[i];
-  // Forced moves and the engine's own choice are never mistakes; eval swings there are search noise.
-  let legal = 0;
-  for (const ds of p.allDests().values()) legal += [...ds].length;
-  if (legal <= 1 || (a.best && bestSan(p, a.best) === moves[i].san)) return '';
-  const loss = (wc(a.cp) - wc(b.cp)) * (positions[i].turn === 'white' ? 1 : -1);
+  if (a.played === undefined) return '';
+  // Best line vs. the played move, both searched from the same position at the same depth.
+  const loss = (wc(a.cp) - wc(a.played)) * (positions[i].turn === 'white' ? 1 : -1);
   return loss >= 0.3 ? '?? Capivarada' : loss >= 0.2 ? '? Erro' : loss >= 0.1 ? '?! Imprecisão' : '';
 }
 
@@ -385,9 +383,20 @@ $('btnAll').onclick = async () => {
       const w = pos.outcome()?.winner;
       e = { cp: w ? (w === 'white' ? MATE : -MATE) : 0 };
     } else {
-      let cp = 0;
-      const move = await run(pos, +$('depth').value, 1, (info) => { cp = info.cp; });
+      let cp = 0, played = cp;
+      const depth = +$('depth').value;
+      const move = await run(pos, depth, 1, (info) => { cp = info.cp; });
       e = { cp, best: move };
+      const m = moves[i] && normalizeMove(pos, parseSan(pos, moves[i].san));
+      let legal = 0;
+      for (const ds of pos.allDests().values()) legal += [...ds].length;
+      if (m && legal > 1) {
+        // Engine move format: castling as king to g/c file, not king-takes-rook.
+        const uci = makeSquare(m.from) + makeSquare(shownTo(pos, m)) + (m.promotion ? { queen: 'q', rook: 'r', bishop: 'b', knight: 'n', king: 'k' }[m.promotion] : '');
+        played = cp;
+        if (uci !== move && !abort) await run(pos, depth, 1, (info) => { played = info.cp; }, uci);
+        e.played = played;
+      }
     }
     if (abort || positions[i] !== pos) break; // stopped, or the line was edited meanwhile
     evals[i] = e;

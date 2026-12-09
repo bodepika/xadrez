@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise de Xadrez Grátis</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Análise de Xadrez Grátis</h1></header>
+<main class="layout">
+  <section>
+    <div class="stage">
+      <div id="evalbar" class="evalbar" title="Avaliação"><div id="evalfill" class="evalfill"></div></div>
+      <div class="boardwrap">
+        <div id="board" class="board"></div>
+        <svg id="arrow" class="arrow" viewBox="0 0 8 8"></svg>
+      </div>
+    </div>
+    <div id="promo" class="row" hidden></div>
+    <p id="status" class="status"></p>
+    <div class="row">
+      <button id="btnPrev" title="Lance anterior">◀</button>
+      <button id="btnNext" title="Próximo lance">▶</button>
+      <button id="btnFlip">Virar tabuleiro</button>
+      <button id="btnUndo">Desfazer</button>
+      <button id="btnReset">Posição inicial</button>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="panel">
+      <div class="row">
+        <label>Modalidade
+          <select id="variant">
+            <option value="chess">Xadrez padrão</option>
+            <option value="antichess">Giveaway / Antichess</option>
+            <option value="atomic">Atomic</option>
+            <option value="kingofthehill">King of the Hill</option>
+            <option value="3check">Três xeques</option>
+            <option value="racingkings">Racing Kings</option>
+            <option value="horde">Horde</option>
+          </select>
+        </label>
+        <button id="btnTurn">Vez de: brancas</button>
+      </div>
+      <div class="row">
+        <input id="fen" type="text" spellcheck="false" aria-label="FEN">
+        <button id="btnFen">Carregar FEN</button>
+      </div>
+      <p id="fenErr" class="err"></p>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <button id="btnBest" class="primary">Melhor lance</button>
+        <button id="btnStop" disabled>Parar</button>
+        <button id="btnPlayBest" disabled>Jogar melhor lance</button>
+        <label>Profundidade
+          <select id="depth"><option>12</option><option selected>16</option><option>20</option></select>
+        </label>
+      </div>
+      <p>Avaliação: <b id="evalText">—</b> <small id="depthText"></small></p>
+      <ol id="lines" class="lines"></ol>
+    </div>
+
+    <div class="panel">
+      <h2>Analisar partida</h2>
+      <textarea id="pgn" rows="5" placeholder="Cole o PGN aqui" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="btnPgn">Carregar PGN</button>
+        <button id="btnAll" class="primary">Analisar tudo</button>
+      </div>
+      <p id="pgnErr" class="err"></p>
+      <div id="progress" hidden><progress id="bar" value="0" max="1"></progress> <small id="progText"></small></div>
+      <div id="moves" class="moves"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  Motor: <a href="https://github.com/lichess-org/stockfish.js">Stockfish (multi-variante, stockfish.js)</a>, licença GPLv3.
+  Regras e PGN: <a href="https://github.com/niklasf/chessops">chessops</a> (GPL-3.0).
+  Tudo roda no seu navegador; nada é enviado a servidores.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

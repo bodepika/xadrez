@@ -166,7 +166,7 @@ function render() {
     const w = pos.outcome()?.winner;
     status = 'Fim de jogo: ' + (w ? (w === 'white' ? 'brancas vencem' : 'pretas vencem') : 'empate');
   } else {
-    status = 'Vez das ' + (pos.turn === 'white' ? 'brancas' : 'pretas') + (pos.isCheck() ? ' (xeque)' : '');
+    status = (pos.turn === 'white' ? 'Brancas' : 'Pretas') + ' jogam · lance ' + pos.fullmoves + (pos.isCheck() ? ' · xeque' : '');
   }
   $('status').textContent = status;
   $('btnTurn').textContent = 'Vez de: ' + (pos.turn === 'white' ? 'brancas' : 'pretas');
@@ -191,7 +191,7 @@ function drawArrow(uci) {
   const [x2, y2] = pt(uci.slice(2, 4));
   const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
   const hx = x2 - ux * 0.35, hy = y2 - uy * 0.35; // base of the arrow head
-  svg.innerHTML = `<g fill="#2d9cdb" stroke="#2d9cdb" opacity=".8">
+  svg.innerHTML = `<g fill="#c9b98f" stroke="#c9b98f" opacity=".85">
     <line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke-width=".16" stroke-linecap="round"/>
     <polygon stroke="none" points="${x2},${y2} ${hx - uy * 0.22},${hy + ux * 0.22} ${hx + uy * 0.22},${hy - ux * 0.22}"/></g>`;
 }
